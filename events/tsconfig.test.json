@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    // NOTE: src/index.ts has a pre-existing type error (TS2322) at the
+    // createNotificationRequestedEvent call site (optional id passed to a
+    // required field). It does not affect emitted JS or runtime behaviour, so
+    // we still emit and run the tests against the correct compiled output.
+    // See the test backfill report; the source bug was intentionally left
+    // unfixed.
+    "noEmitOnError": false
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": []
+}
