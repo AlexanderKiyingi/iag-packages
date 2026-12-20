@@ -66,6 +66,93 @@ export interface FleetUserMe {
   permissions: string[];
 }
 
+/** GET /iot/catalog — served from fleet iot_catalog.go (do not hard-code brands). */
+export interface FleetIotCatalogModel {
+  model: string;
+  type: string;
+  protocol?: string;
+  listener?: string;
+  attachesToTracker?: boolean;
+  capabilities?: string[];
+  note?: string;
+}
+
+export interface FleetIotCatalogBrand {
+  brand: string;
+  models: FleetIotCatalogModel[];
+}
+
+export interface FleetIotTcpListener {
+  configured?: boolean;
+  host?: string;
+  port?: string;
+  address?: string;
+  description?: string;
+  error?: string;
+  sms?: {
+    setServer?: string;
+    password?: string;
+    note?: string;
+    warning?: string;
+  };
+}
+
+export interface FleetIotCatalog {
+  types: Array<{ value: string; label: string; help?: string }>;
+  brands: FleetIotCatalogBrand[];
+  other?: { brand: string; note?: string };
+  listeners?: Record<string, FleetIotTcpListener>;
+}
+
+export interface FleetIotDevice {
+  id: number;
+  serial: string;
+  label?: string;
+  vehicleId?: string;
+  vehiclePlate?: string;
+  hasApiKey?: boolean;
+  isActive?: boolean;
+  lastSeen?: string | null;
+  lastIp?: string;
+  createdAt?: string;
+  model?: string;
+  protocol?: string;
+  deviceType?: string;
+  brand?: string;
+  fuelIoId?: number;
+  fuelScale?: number;
+  fuelOffset?: number;
+  expectedProtocol?: string;
+  protocolMismatch?: boolean;
+}
+
+export interface FleetIotCreateDeviceInput {
+  serial: string;
+  label?: string;
+  vehicleId?: string;
+  issueKey?: boolean;
+  model?: string;
+  deviceType?: string;
+  brand?: string;
+  fuelIoId?: number;
+  fuelScale?: number;
+  fuelOffset?: number;
+}
+
+export interface FleetIotUpdateDeviceInput {
+  label?: string;
+  vehicleId?: string;
+  isActive?: boolean;
+  model?: string;
+  deviceType?: string;
+  brand?: string;
+  fuelIoId?: number;
+  fuelScale?: number;
+  fuelOffset?: number;
+}
+
+export type FleetIotCreatedDevice = FleetIotDevice & { apiKey?: string };
+
 export class FleetClient {
   private readonly baseUrl: string;
   private readonly getAccessToken: FleetClientOptions["getAccessToken"];
@@ -116,6 +203,42 @@ export class FleetClient {
     return this.request(`/notifications/${encodeURIComponent(id)}/seen`, {
       method: "POST",
     });
+  }
+
+  /** Hardware catalogue — brands/models/listeners (includes SeeWorld once registered server-side). */
+  getIotCatalog(): Promise<FleetIotCatalog> {
+    return this.request<FleetIotCatalog>("/iot/catalog");
+  }
+
+  listIotDevices(): Promise<FleetIotDevice[]> {
+    return this.request<FleetIotDevice[]>("/iot/devices");
+  }
+
+  createIotDevice(body: FleetIotCreateDeviceInput): Promise<FleetIotCreatedDevice> {
+    return this.request<FleetIotCreatedDevice>("/iot/devices", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  }
+
+  updateIotDevice(
+    id: number | string,
+    body: FleetIotUpdateDeviceInput,
+  ): Promise<FleetIotDevice> {
+    return this.request<FleetIotDevice>(`/iot/devices/${encodeURIComponent(String(id))}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
+  }
+
+  deleteIotDevice(id: number | string): Promise<void> {
+    return this.request(`/iot/devices/${encodeURIComponent(String(id))}`, {
+      method: "DELETE",
+    });
+  }
+
+  getIotIngestionGuide(): Promise<unknown> {
+    return this.request("/iot/ingestion");
   }
 }
 
